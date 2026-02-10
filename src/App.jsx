@@ -18,11 +18,16 @@ function App() {
   const [isAddingLocation, setIsAddingLocation] = useState(false)
   const [newLocationPos, setNewLocationPos] = useState(null)
 
+  // Edit Location State
+  const [isEditingLocation, setIsEditingLocation] = useState(false)
+  const [editingLocationId, setEditingLocationId] = useState(null)
+
   // Filtered locations
   const filteredLocations = locations.filter(loc => {
-    const matchesSearch = loc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      loc.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      loc.provider.toLowerCase().includes(searchTerm.toLowerCase());
+    const q = searchTerm.toLowerCase()
+    const matchesSearch = (loc.name || '').toLowerCase().includes(q) ||
+      (loc.address || '').toLowerCase().includes(q) ||
+      (loc.provider || '').toLowerCase().includes(q);
 
     const matchesStatus = statusFilter === 'all' || loc.status === statusFilter;
 
@@ -60,6 +65,37 @@ function App() {
     setNewLocationPos(null)
     // Select the new location
     setSelectedLocationId(newLocationData.id)
+  }
+
+  const handleStartEditLocation = (id) => {
+    setEditingLocationId(id)
+    setIsEditingLocation(true)
+    setSelectedLocationId(id)
+    if (window.innerWidth < 768) {
+      setIsOpen(false)
+    }
+  }
+
+  const handleCancelEditLocation = () => {
+    setIsEditingLocation(false)
+    setEditingLocationId(null)
+  }
+
+  const handleUpdateLocation = (updatedLocation) => {
+    setLocations(prev => prev.map(loc => (loc.id === updatedLocation.id ? { ...loc, ...updatedLocation } : loc)))
+    setIsEditingLocation(false)
+    setEditingLocationId(null)
+  }
+
+  const handleDeleteLocation = (id) => {
+    setLocations(prev => prev.filter(loc => loc.id !== id))
+    if (selectedLocationId === id) {
+      setSelectedLocationId(null)
+    }
+    if (editingLocationId === id) {
+      setIsEditingLocation(false)
+      setEditingLocationId(null)
+    }
   }
 
   const handleCancelAddLocation = () => {
@@ -104,6 +140,8 @@ function App() {
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}
           onAddLocationClick={handleStartAddLocation}
+          onEditLocationClick={handleStartEditLocation}
+          onDeleteLocationClick={handleDeleteLocation}
           className="h-full"
         />
       </div>
@@ -125,6 +163,16 @@ function App() {
           position={newLocationPos}
           onClose={handleCancelAddLocation}
           onSave={handleSaveLocation}
+        />
+      )}
+
+      {/* Edit Location Modal */}
+      {isEditingLocation && editingLocationId && (
+        <AddLocationForm
+          mode="edit"
+          location={locations.find(l => l.id === editingLocationId)}
+          onClose={handleCancelEditLocation}
+          onSave={handleUpdateLocation}
         />
       )}
     </div>

@@ -1,4 +1,4 @@
-import { Search, MapPin, Calendar, Building2, Filter } from 'lucide-react'
+import { Search, MapPin, Calendar, Building2, Pencil, Trash2 } from 'lucide-react'
 
 export default function Sidebar({
     locations = [],
@@ -8,11 +8,16 @@ export default function Sidebar({
     onSearchChange,
     statusFilter,
     onStatusFilterChange,
-    onAddLocationClick
+    onAddLocationClick,
+    onEditLocationClick,
+    onDeleteLocationClick
 }) {
 
     const formatDate = (dateString) => {
-        return new Date(dateString).toLocaleDateString('es-AR', {
+        if (!dateString) return null
+        const d = new Date(dateString)
+        if (Number.isNaN(d.getTime())) return null
+        return d.toLocaleDateString('es-AR', {
             day: 'numeric',
             month: 'short',
             year: 'numeric'
@@ -94,8 +99,40 @@ export default function Sidebar({
               `}
                         >
                             <div className="flex justify-between items-start mb-1">
-                                <h3 className="font-semibold text-white text-sm group-hover:text-geo-accent transition-colors">{loc.name}</h3>
-                                <span className={`w-2 h-2 rounded-full ${getStatusColor(loc.status)}`} title={loc.status} />
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="font-semibold text-white text-sm group-hover:text-geo-accent transition-colors truncate">{loc.name}</h3>
+                                </div>
+
+                                <div className="flex items-center gap-2 ml-2">
+                                    <span className={`w-2 h-2 rounded-full ${getStatusColor(loc.status)}`} title={loc.status} />
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.preventDefault()
+                                            e.stopPropagation()
+                                            onEditLocationClick && onEditLocationClick(loc.id)
+                                        }}
+                                        className="p-1.5 rounded-md border border-white/10 text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                                        aria-label={`Editar ${loc.name}`}
+                                    >
+                                        <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.preventDefault()
+                                            e.stopPropagation()
+                                            const ok = window.confirm(`¿Eliminar "${loc.name}"? Esta acción no se puede deshacer.`)
+                                            if (!ok) return
+                                            onDeleteLocationClick && onDeleteLocationClick(loc.id)
+                                        }}
+                                        className="p-1.5 rounded-md border border-white/10 text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
+                                        aria-label={`Eliminar ${loc.name}`}
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
                             </div>
 
                             <div className="flex items-center text-xs text-gray-400 mb-1">
@@ -106,12 +143,12 @@ export default function Sidebar({
                             <div className="flex justify-between items-center mt-2">
                                 <div className="flex items-center text-xs text-gray-300 bg-white/5 px-2 py-1 rounded">
                                     <Building2 className="w-3 h-3 mr-1" />
-                                    <span>{loc.provider}</span>
+                                    <span>{loc.provider || 'Desconocido'}</span>
                                 </div>
 
                                 <div className="flex items-center text-xs text-geo-warning/80">
                                     <Calendar className="w-3 h-3 mr-1" />
-                                    <span>{formatDate(loc.contractEndDate)}</span>
+                                    <span>{formatDate(loc.contractEndDate) || 'Desconocido'}</span>
                                 </div>
                             </div>
                         </div>
